@@ -5,6 +5,7 @@ from django.http import Http404
 from django.db.models import F
 from django.urls import reverse
 from django.views import generic
+from django.utils import timezone
 # Create your views here.
 
 
@@ -13,7 +14,7 @@ from django.views import generic
 #     context = {"latest_question_list": latest_question_list}
 #     return render(request, "polls/index.html", context)
 
-## 手动抛出
+# 手动抛出
 # def detail(request, question_id):
 #     try:
 #         question = Question.objects.get(pk=question_id)
@@ -32,20 +33,23 @@ from django.views import generic
 #     return render(request, "polls/results.html", {"question": question})
 
 
-
-
 class IndexView(generic.ListView):
     template_name = "polls/index.html"
     context_object_name = "latest_question_list"
 
     def get_queryset(self):
-        """Return the last five published questions."""
-        return Question.objects.order_by("-pub_date")[:5]
+        """
+        Return the last five published questions (not including those set to be
+        published in the future).
+        """
+        return Question.objects.filter(pub_date__lte=timezone.now()).order_by("-pub_date")[:5]
 
 
 class DetailView(generic.DetailView):
     model = Question
     template_name = "polls/detail.html"
+    def get_queryset(self):
+        return Question.objects.filter(pub_date__lte=timezone.now())
 
 
 class ResultsView(generic.DetailView):
